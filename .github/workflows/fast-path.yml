@@ -1,16 +1,15 @@
 # Fast path: run the CI checks, publish the container image and pack the npm
-# packages on Blacksmith runners, outside the shared GitHub-hosted queue.
-# Anyone with write access (people or agents) may start it; nothing runs until
-# Khaliq approves the fast-path environment.
-# The image goes to ghcr.io/agentworkforce/relayauth tagged fast-<sha> and
-# sha-<sha> only; it never moves :latest or a semver tag, and deployments pin
-# the digest printed in the run summary. The image carries BuildKit provenance
-# (mode=max), which records the commit actually built; no GitHub attestation is
-# issued, because it would name the dispatch commit instead.
-# npm publishing uses trusted publishing (OIDC bound to publish.yml), so the
-# fast path does not publish to npm: it packs the packages with `npm pack` and
-# uploads the tarballs as a workflow artifact. No dist-tag, git tag or GitHub
-# release is created or moved.
+# packages on GitHub-hosted runners. Anyone with write access (people or
+# agents) may start it; nothing runs until Khaliq approves the fast-path
+# environment. The image goes to ghcr.io/agentworkforce/relayauth tagged
+# fast-<sha> and sha-<sha> only; it never moves :latest or a semver tag, and
+# deployments pin the digest printed in the run summary. The image carries
+# BuildKit provenance (mode=max), which records the commit actually built; no
+# GitHub attestation is issued, because it would name the dispatch commit
+# instead. npm publishing uses trusted publishing (OIDC bound to publish.yml),
+# so the fast path does not publish to npm: it packs the packages with `npm
+# pack` and uploads the tarballs as a workflow artifact. No dist-tag, git tag
+# or GitHub release is created or moved.
 name: fast-path
 run-name: fast-path ${{ inputs.ref }} (${{ inputs.reason }})
 on:
@@ -34,7 +33,7 @@ jobs:
   test:
     name: Build & Test
     environment: fast-path
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     outputs:
       sha: ${{ steps.sha.outputs.sha }}
     steps:
@@ -60,7 +59,7 @@ jobs:
   image:
     name: Publish multi-platform image
     needs: test
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
@@ -111,7 +110,7 @@ jobs:
   pack:
     name: Pack npm packages
     needs: test
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
